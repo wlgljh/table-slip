@@ -1,0 +1,19 @@
+{
+  "name": "table-slip",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Chinese dinner receipt with whole-bill rounding and a copyable group draft.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs --check && node --test"
+  },
+  "devDependencies": {
+    "axe-core": "4.11.1",
+    "css-tree": "3.1.0",
+    "jsdom": "26.1.0"
+  }
+}

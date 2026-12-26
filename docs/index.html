@@ -1,0 +1,1863 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kT0oBIZo5XMEOCuoNTwTvQiML8DlhIjz9kgNW6EG6vU='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>一桌账 · 聚餐分摊小票</title>
+  <meta name="description" content="谁垫的钱，哪些人一起分，每一笔都能对。2 到 12 人，在本机分摊到分，生成可以贴进群聊的文字。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='13' fill='%23b03921'/%3E%3Cpath fill='%23fff8ed' d='M7 19h28a14 13 0 0 1-28 0M15 32h12v2H15z'/%3E%3Cpath d='M19 16 31 6M24 16 35 10' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <style>:root {
+  --paper: #f7f5ef;
+  --linen: #fffefa;
+  --ink: #262a28;
+  --muted: #646660;
+  --rust: #aa381d;
+  --pale: #f9e5d9;
+  --green: #20664f;
+  --mint: #dcefe5;
+  --line: #e2dfd4;
+  --text: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --figures: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font: 16px/1.6 var(--text);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body,
+h1,
+h2,
+h3,
+p,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+::selection {
+  background: #ffc7ac;
+  color: #3c241b;
+}
+p {
+  font-size: 0.92rem;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+summary,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: #f0bd9766;
+}
+button,
+summary,
+label:has(input) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button {
+  padding: 9px 16px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: none;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.45;
+  border-radius: 12px;
+  transition:
+    color 0.12s,
+    background-color 0.12s,
+    border-color 0.12s;
+  max-width: 100%;
+}
+button:disabled {
+  cursor: default;
+  color: #7e7e76;
+  opacity: 0.78;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #05776a;
+  outline-offset: 3px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+.primary {
+  color: white;
+  background: var(--rust);
+  box-shadow: 0 2px 3px #8b371520;
+}
+.primary:hover:not(:disabled) {
+  background: #902e16;
+}
+.outline {
+  background: var(--linen);
+  border-color: #d5d3c8;
+}
+.outline:hover {
+  border-color: #918e80;
+}
+.plain {
+  padding: 8px;
+  color: var(--muted);
+}
+.plain:hover:not(:disabled) {
+  background: #95886b16;
+  color: var(--ink);
+}
+.soft {
+  background: var(--pale);
+  color: #9f3116;
+}
+.soft:hover:not(:disabled) {
+  background: #f6d5c1;
+}
+.icon,
+.dot,
+.price,
+.edit,
+.index,
+.count,
+.brand svg,
+.direction {
+  flex: none;
+}
+.sr,
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip:focus {
+  padding: 10px;
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  background: white;
+  color: var(--rust);
+  z-index: 2;
+}
+.wrap {
+  width: calc(100% - 96px);
+  max-width: 1064px;
+  margin: 0 auto;
+}
+.mast,
+.row,
+.brand,
+.top-actions,
+footer,
+.members,
+.output,
+.actions,
+.checks,
+.transfer,
+.part {
+  display: flex;
+  align-items: center;
+}
+.mast,
+.row,
+footer,
+.transfer,
+.part {
+  justify-content: space-between;
+  gap: 12px;
+}
+.mast {
+  padding: 26px 0 24px;
+  border-bottom: 1px solid #dcd9ce;
+}
+.brand {
+  gap: 12px;
+}
+.brand div {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+.brand b {
+  white-space: nowrap;
+  font:
+    700 1.62rem/1.3 'Songti SC',
+    'STSong',
+    'SimSun',
+    serif;
+  letter-spacing: 0.06em;
+}
+.brand span {
+  white-space: nowrap;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.2;
+  border-left: 1px solid #ccc9bd;
+  padding-left: 16px;
+  letter-spacing: 0.08em;
+}
+.top-actions {
+  gap: 16px;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 68px;
+  padding: 38px 0 56px;
+  align-items: start;
+}
+main:focus,
+.slip:focus {
+  outline: none;
+}
+.editor,
+.slip,
+fieldset,
+.fields > div,
+.member,
+.what,
+.names {
+  min-width: 0;
+}
+.title {
+  margin: 15px 0 17px;
+}
+h1,
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+.count {
+  display: inline-block;
+  background: #eae7dd;
+  border-radius: 7px;
+  color: #57584f;
+  padding: 1px 8px;
+  vertical-align: 2px;
+  margin-left: 4px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.tag {
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  color: var(--rust);
+  padding: 4px 11px;
+  background: #f5e1d1;
+  border-radius: 8px;
+}
+.tag.own {
+  background: var(--mint);
+  color: var(--green);
+}
+.members,
+.checks {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pill {
+  border: 1px solid #dfdccf;
+  border-radius: 30px;
+  min-height: 43px;
+  padding: 8px 15px;
+  gap: 9px;
+  font-weight: 500;
+  background: var(--linen);
+}
+.pill:hover {
+  border-color: #a49c89;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  display: block;
+  border-radius: 50%;
+}
+.shade-0 {
+  background: #c35c34;
+}
+.shade-1 {
+  background: #358571;
+}
+.shade-2 {
+  background: #da981e;
+}
+.shade-3 {
+  background: #637eac;
+}
+.shade-4 {
+  background: #9b609f;
+}
+.shade-5 {
+  background: #a78c6a;
+}
+.pill.add {
+  background: none;
+  color: #615f55;
+  border: 1px dashed #a9a494;
+}
+.add:hover {
+  background: #fff;
+}
+.expenses {
+  margin: 36px 0 17px;
+}
+.rows {
+  background: var(--linen);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #51360606;
+  border-radius: 18px;
+  padding: 0 20px;
+}
+.item {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  padding: 19px 0;
+  gap: 15px;
+  border: none;
+  border-radius: 0;
+  font-weight: 400;
+}
+.item + .item {
+  border-top: 1px solid var(--line);
+}
+.item:hover .what strong,
+.item:hover .edit {
+  color: var(--rust);
+}
+.index {
+  font-weight: 600;
+  color: #756e5e;
+  font-size: 0.8rem;
+  border-radius: 10px;
+  padding: 8px 9px;
+  background: #f4f2ea;
+}
+.item:hover .index {
+  color: var(--rust);
+  background: var(--pale);
+}
+.what {
+  flex: 1;
+}
+.what strong {
+  font-size: 1.04rem;
+  display: block;
+  line-height: 1.5;
+}
+.what small,
+.guide,
+.explain,
+.note,
+.bill-top span,
+.part small,
+.option span,
+#selected {
+  font-size: 0.854rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.what small {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.sep {
+  margin: 0 6px;
+}
+.price {
+  font-size: 1.1rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.edit {
+  color: #79786e;
+  display: flex;
+}
+.edit .icon {
+  width: 16px;
+}
+.explain {
+  margin: 15px 1px;
+}
+.empty {
+  padding: 28px 8px;
+  text-align: center;
+}
+.empty button {
+  margin: 0 auto;
+}
+.empty p {
+  color: var(--muted);
+  margin: 6px 0 20px;
+}
+.jump,
+.paper-only {
+  display: none;
+}
+.slip {
+  scroll-margin: 20px;
+  position: relative;
+  filter: drop-shadow(0 10px 14px #5036130e) drop-shadow(0 2px 3px #50361312);
+}
+.slip:after {
+  content: '';
+  position: absolute;
+  display: block;
+  bottom: -9px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background:
+    linear-gradient(135deg, #fff 49.6%, transparent 50%) left top/18px 10px repeat-x,
+    linear-gradient(-135deg, #fff 49.6%, transparent 50%) left top/18px 10px repeat-x;
+}
+.receipt {
+  background: white;
+  border-top: 5px solid #b44226;
+  border-radius: 13px 13px 1px 1px;
+  padding: 24px 30px 26px;
+}
+.bill-top h2 {
+  font-size: 1rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.amount {
+  margin: 4px 0 16px;
+  font: 700 2.82rem/1.25 var(--figures);
+  letter-spacing: -0.028em;
+  font-variant-numeric: tabular-nums;
+}
+.amount span {
+  font-size: 0.65em;
+  margin-right: 5px;
+}
+.amount.long {
+  font-size: 2.13rem;
+}
+.settle {
+  padding: 17px 0 19px;
+  border-top: 1px dashed #d7d2c4;
+  border-bottom: 1px dashed #d7d2c4;
+}
+.settle h3 {
+  font-size: 0.895rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.settle p {
+  color: var(--green);
+  font-weight: 600;
+}
+.transfer {
+  font-weight: 600;
+  line-height: 1.45;
+}
+.names {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.names bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.names bdi:last-child {
+  flex-shrink: 0;
+  max-width: 48%;
+}
+.transfer.wide {
+  display: block;
+  background: #f3f8f4;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.transfer.wide .names {
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  gap: 0;
+}
+.transfer.wide .names bdi {
+  flex: 0 1 auto;
+  white-space: normal;
+}
+.transfer.wide .names bdi:last-child {
+  flex: 0 0 auto;
+}
+.transfer.wide strong {
+  display: block;
+  text-align: right;
+}
+.pill bdi,
+.box bdi {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.direction {
+  align-items: center;
+}
+
+.box bdi {
+  min-width: 2em;
+  text-align: center;
+}
+.pill,
+.box,
+.option label {
+  overflow-wrap: normal;
+}
+.person button {
+  justify-content: flex-start;
+}
+
+.transfer + .transfer {
+  margin-top: 8px;
+}
+.transfer strong {
+  font-size: 1.21rem;
+  flex: none;
+  color: var(--green);
+}
+.direction {
+  display: inline-flex;
+  color: var(--green);
+  vertical-align: middle;
+  margin: 0 10px;
+}
+.shares {
+  border-spacing: 0;
+  border-collapse: collapse;
+  width: 100%;
+  margin: 13px 0 2px;
+  font-size: 0.95rem;
+  table-layout: fixed;
+}
+th,
+td {
+  padding: 0;
+  text-align: right;
+  font-weight: 500;
+  vertical-align: middle;
+}
+th:first-child {
+  width: 41%;
+  text-align: left;
+}
+thead th {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 400;
+  padding: 5px 0 7px;
+}
+.person + .specific + tr th,
+.person + .specific + tr td {
+  border-top: 1px solid #f0efe8;
+}
+.person button {
+  color: var(--ink);
+  font-weight: 500;
+  min-height: 43px;
+  max-width: 100%;
+  text-align: left;
+  background: none;
+  padding: 5px 0;
+  border: 0;
+  gap: 5px;
+}
+.person button:hover,
+.person button[aria-expanded='true'] {
+  color: var(--rust);
+}
+.person .icon {
+  width: 16px;
+  color: #6b6e65;
+}
+[aria-expanded='true'] .expand {
+  transform: rotate(180deg);
+}
+.specific td {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  background: var(--paper);
+}
+.part {
+  text-align: left;
+  font-weight: 400;
+}
+.part + .part {
+  margin-top: 6px;
+}
+.part span:last-child {
+  flex: none;
+  max-width: 52%;
+  text-align: right;
+}
+.net {
+  color: var(--green);
+  font-weight: 600;
+  margin-top: 6px;
+}
+details {
+  font-size: 0.837rem;
+  color: var(--muted);
+  margin: 5px 0 0;
+}
+summary {
+  padding: 9px 0;
+}
+summary:hover {
+  color: var(--rust);
+}
+details p {
+  font-size: 0.84rem;
+  margin: 0 0 6px;
+}
+.output {
+  margin-top: 17px;
+  gap: 10px;
+}
+.output button {
+  min-height: 49px;
+}
+#preview {
+  flex: 1;
+  font-size: 1rem;
+}
+#print {
+  padding: 10px 14px;
+}
+.note {
+  text-align: center;
+  font-size: 0.812rem;
+  margin-top: 10px;
+}
+.zero {
+  border-top: 1px dashed #d7d2c4;
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+footer {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding: 20px 0 30px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+dialog {
+  width: calc(100% - 24px);
+  max-width: 495px;
+  margin: auto;
+  max-height: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  border: none;
+  padding: 0;
+  border-radius: 21px;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--linen);
+  box-shadow: 0 24px 88px #32200d33;
+}
+dialog::backdrop {
+  background: #29251d65;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+form {
+  padding: 21px 26px 24px;
+}
+.head {
+  margin-bottom: 16px;
+}
+.square {
+  width: 44px;
+}
+label,
+legend {
+  display: block;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+label[for='payer'] {
+  margin-top: 16px;
+}
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 10px;
+  padding: 10px 11px;
+  background: white;
+  border: 1px solid #8d8b7e;
+  line-height: 1.45;
+  margin-top: 7px;
+  font-size: 1rem;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #77756d;
+}
+textarea {
+  resize: vertical;
+}
+#cost {
+  font-weight: 600;
+}
+#draft {
+  line-height: 1.6;
+  min-height: 136px;
+  max-height: 46vh;
+  max-height: 46dvh;
+  font-size: 0.95rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+fieldset {
+  border: none;
+  margin-top: 18px;
+}
+.guide {
+  margin-top: 9px;
+}
+.warning {
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7eddf;
+  color: #754114;
+  font-size: 0.89rem;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--green);
+  margin: 0;
+}
+.option label,
+.choices label,
+.box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.choices label {
+  padding: 8px 1px;
+}
+.box {
+  border-radius: 11px;
+  border: 1px solid #c9c5b9;
+  padding: 8px 12px;
+  min-height: 44px;
+  background: white;
+}
+.box:has(input:checked) {
+  color: #19513d;
+  background: #e5f3eb;
+  border-color: #9bbfa9;
+}
+.pick {
+  margin: 0 0 5px;
+}
+.pick .plain {
+  color: var(--rust);
+  padding: 6px 3px;
+  min-height: 38px;
+  flex: none;
+  font-size: 0.88rem;
+}
+.actions {
+  margin-top: 22px;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.actions .primary {
+  min-width: 103px;
+}
+.actions .danger {
+  margin-right: auto;
+  color: var(--rust);
+  font-size: 0.88rem;
+  padding: 5px;
+}
+#copy-status {
+  margin-top: 10px;
+  color: #185641;
+  font-size: 0.9rem;
+}
+
+.feedback:not(:empty) {
+  margin-top: 12px;
+  color: var(--rust);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+#notice:not(:empty) {
+  background: var(--ink);
+  color: white;
+  border-radius: 12px;
+  padding: 12px 19px;
+  text-align: center;
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  max-width: calc(100% - 32px);
+  width: max-content;
+  transform: translateX(-50%);
+  font-size: 0.9rem;
+  box-shadow: 0 6px 18px #28180e1b;
+  pointer-events: none;
+}
+@media (max-width: 1040px) {
+  .wrap {
+    width: calc(100% - 58px);
+  }
+  main {
+    gap: 30px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .receipt {
+    padding: 22px;
+  }
+  .rows {
+    padding: 0 15px;
+  }
+  .item {
+    gap: 11px;
+  }
+  .price {
+    font-size: 1.04rem;
+  }
+}
+@media (max-width: 810px) {
+  .wrap {
+    width: calc(100% - 40px);
+    max-width: 610px;
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 0 38px;
+    gap: 17px;
+  }
+  .mast {
+    padding: 16px 0;
+    gap: 6px;
+  }
+  .brand span {
+    display: none;
+  }
+  .top-actions {
+    gap: 8px;
+  }
+  .title {
+    margin: 6px 0 12px;
+  }
+  .expenses {
+    margin: 22px 0 12px;
+  }
+  .item {
+    padding: 15px 0;
+  }
+  .explain {
+    margin: 11px 0 3px;
+  }
+  footer {
+    display: block;
+    padding-top: 14px;
+  }
+  footer span {
+    display: block;
+  }
+  .editor:has(.item:nth-child(6)) .jump {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--green);
+    font-size: 0.9rem;
+    padding: 9px 0;
+    text-decoration: none;
+  }
+}
+@media (max-width: 510px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand svg {
+    width: 35px;
+    height: 35px;
+  }
+  .brand b {
+    font-size: 1.3rem;
+    letter-spacing: 0.04em;
+  }
+  .top-actions {
+    gap: 8px;
+  }
+  .top-actions button,
+  .soft {
+    padding: 7px 11px;
+    gap: 4px;
+    font-size: 0.895rem;
+  }
+  .top-actions .plain {
+    padding: 7px 3px;
+  }
+  .top-actions .plain .icon {
+    display: none;
+  }
+  h1,
+  h2 {
+    font-size: 1.13rem;
+  }
+  .pill {
+    font-size: 0.91rem;
+    padding: 6px 12px;
+    gap: 6px;
+  }
+  .members {
+    gap: 8px;
+  }
+  .item {
+    gap: 10px;
+  }
+  .index {
+    display: none;
+  }
+  .what small {
+    font-size: 0.81rem;
+  }
+  .receipt {
+    padding: 20px;
+  }
+  .amount {
+    font-size: 2.48rem;
+  }
+  .amount.long {
+    font-size: 1.97rem;
+  }
+  .shares {
+    font-size: 0.9rem;
+  }
+  .shares th:first-child {
+    width: 40%;
+  }
+  .shares td {
+    font-variant-numeric: tabular-nums;
+  }
+  .transfer strong {
+    font-size: 1.1rem;
+  }
+  form {
+    padding: 14px 18px 19px;
+  }
+  .fields {
+    gap: 10px;
+  }
+  .actions {
+    gap: 7px;
+  }
+  .actions .primary {
+    min-width: 84px;
+  }
+  .actions .outline {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 360px) {
+  .wrap {
+    width: calc(100% - 24px);
+  }
+  .top-actions .primary .icon {
+    display: none;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .brand svg {
+    width: 30px;
+    height: 30px;
+  }
+  .receipt {
+    padding: 15px;
+  }
+  .amount.long {
+    font-size: 1.78rem;
+  }
+  .what small {
+    font-size: 0.78rem;
+  }
+  .rows {
+    padding: 0 12px;
+  }
+  .edit {
+    display: none;
+  }
+  .item {
+    gap: 8px;
+  }
+  .person button {
+    gap: 3px;
+  }
+  .compact td {
+    font-size: 0.8rem;
+  }
+  .compact th:first-child {
+    width: 36%;
+  }
+  .compact thead th:first-child {
+    font-size: 0.74rem;
+  }
+  .direction {
+    margin: 0 6px;
+  }
+  .actions button {
+    font-size: 0.88rem;
+    padding: 7px 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  button,
+  .pill,
+  .box {
+    border: 1px solid ButtonText;
+  }
+}
+@media print {
+  @page {
+    margin: 17mm;
+  }
+  :root,
+  body,
+  .receipt {
+    background: white;
+    color: black;
+  }
+  header.mast,
+  .editor,
+  footer.wrap,
+  #notice,
+  dialog,
+  .receipt > *:not(.paper-only),
+  .slip:after,
+  .skip {
+    display: none !important;
+  }
+  main.wrap,
+  .slip,
+  .receipt,
+  .paper-only {
+    display: block;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    width: 100%;
+    filter: none;
+    border: none;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font: 12pt/1.65 var(--text);
+    margin: 0;
+    tab-size: 2;
+    orphans: 3;
+    widows: 3;
+  }
+}</style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到分账明细</a>
+  <header class="wrap mast">
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 44 44" width="42" height="42" fill="none">
+        <rect width="44" height="44" rx="14" fill="#b33e24"/>
+        <path fill="#fff6da" d="M7.5 19.5h29a14.5 12 0 0 1-29 0m9 12h11V34h-11z"/>
+        <path d="M17 18 30 6M22 18 36 10" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M12.5 17q.9-1.4 3.5-1.5m-5.5 0q1.5-4 6-4.2" stroke="#f8c379" stroke-linecap="round" stroke-width="1.5"/>
+      </svg>
+      <div><b>一桌账</b><span>聚餐分摊小票</span></div>
+    </div>
+    <div class="top-actions" id="top"></div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript>请在支持 JavaScript 的浏览器中打开，计算仅在本页进行。</noscript>
+  </main>
+  <footer class="wrap">
+    <span>只在本页计算，刷新或关闭会清空记录。</span>
+    <span>不读取聊天内容，不代发消息或转账。</span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script>(() => { 'use strict';
+// The largest supported table is 12 people and 60 items. All amounts are
+// integer fen. 27,720 is divisible by every possible group size from 1 to 12.
+const UNIT = 27720;
+const MAX_PEOPLE = 12;
+const MAX_ITEMS = 60;
+const MAX_ITEM_FEN = 99999999;
+
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+function parseAmount(raw) {
+  const value = String(raw)
+    .trim()
+    .replace(/[０-９．]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xfee0));
+  check(
+    /^[0-9]{1,6}(?:\.[0-9]{1,2})?$/.test(value),
+    '请输入 0.01 到 999999.99 元，最多两位小数。',
+  );
+  const [whole, fraction = ''] = value.split('.');
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  check(cents > 0, '金额至少要有 0.01 元。');
+  return cents;
+}
+
+function yuan(cents) {
+  check(Number.isSafeInteger(cents) && cents >= 0, '金额有误。');
+  return Math.floor(cents / 100) + '.' + String(cents % 100).padStart(2, '0');
+}
+
+function label(raw, isPerson = false) {
+  check(typeof raw === 'string', '名称应为文字。');
+  const s = raw.trim().normalize('NFC');
+  const max = isPerson ? 12 : 24;
+  check(
+    s && [...s].length <= max,
+    (isPerson ? '昵称' : '项目名') + '请填 1 到 ' + max + ' 个字。',
+  );
+  check(
+    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(s) && !(isPerson && /[，,、；;→｜|]/u.test(s)),
+    '请删掉换行、分隔符或不可见字符。',
+  );
+  return s;
+}
+
+function namesOf(names) {
+  check(
+    Array.isArray(names) && names.length >= 2 && names.length <= MAX_PEOPLE,
+    '请填写 2 到 12 位成员。',
+  );
+  const clean = Array.from(names, (s) => label(s, true));
+  check(
+    new Set(clean.map((s) => s.normalize('NFKC').toLowerCase())).size === clean.length,
+    '昵称重复了，给同名的朋友加个称呼吧。',
+  );
+  return clean;
+}
+
+function split(table) {
+  const names = namesOf(table.names);
+  const items = table.items;
+  check(Array.isArray(items) && items.length <= MAX_ITEMS, '一桌最多记 60 笔。');
+  const n = names.length;
+  const person = (id) => Number.isInteger(id) && id >= 0 && id < n;
+  const people = names.map((name, id) => ({ id, name, paid: 0, share: 0, balance: 0 }));
+  const fractions = Array(n).fill(0);
+  let total = 0;
+  const lines = Array.from(items, (it) => {
+    check(person(it?.paidBy), '请选择垫付人。');
+    const { paidBy, cents } = it;
+    const title = label(it.title);
+    check(Number.isSafeInteger(cents) && cents >= 1 && cents <= MAX_ITEM_FEN, '金额超出范围。');
+    check(Array.isArray(it.who) && it.who.length && it.who.length <= n, '每笔至少选一人分摊。');
+    const who = Array.from(it.who);
+    check(who.every(person) && new Set(who).size === who.length, '分摊人有重复或不在桌上。');
+    who.sort((a, b) => a - b);
+    const base = Math.floor(cents / who.length),
+      left = cents % who.length;
+    const shares = Array(n).fill(null);
+    for (const p of who) {
+      shares[p] = base;
+      fractions[p] += left * (UNIT / who.length);
+    }
+    total += cents;
+    people[paidBy].paid += cents;
+    return { title, cents, paidBy, who, shares, left, extra: new Set() };
+  });
+
+  // One edge per participant per item. An alternating path relocates
+  // previously assigned cents without changing another person's total.
+  function award(personId) {
+    const seenPeople = new Set(),
+      seenLines = new Set();
+    function find(id) {
+      if (seenPeople.has(id)) return false;
+      seenPeople.add(id);
+      for (const line of lines) {
+        if (
+          line.left === 0 ||
+          seenLines.has(line) ||
+          line.shares[id] === null ||
+          line.extra.has(id)
+        )
+          continue;
+        seenLines.add(line);
+        if (line.extra.size < line.left) {
+          line.extra.add(id);
+          return true;
+        }
+        for (const prev of line.extra)
+          if (find(prev)) {
+            line.extra.delete(prev);
+            line.extra.add(id);
+            return true;
+          }
+      }
+      return false;
+    }
+    return find(personId);
+  }
+  // First fulfill every whole cent in the column totals. Then try
+  // optional cents by descending fraction, breaking ties by seat order.
+  for (const { id } of people) {
+    for (let i = 0; i < Math.floor(fractions[id] / UNIT); i++)
+      check(award(id), '分摊校验失败。');
+  }
+  const remainder = (id) => fractions[id] % UNIT;
+  const order = people
+    .map((p) => p.id)
+    .filter((id) => remainder(id) > 0)
+    .sort((a, b) => remainder(b) - remainder(a) || a - b);
+  for (const id of order) award(id);
+
+  let adjusted = 0;
+  const result = lines.map(({ title, cents, paidBy, who, shares, left, extra }) => {
+    check(extra.size === left, '有未分配的尾数。');
+    if (left) adjusted++;
+    for (const id of who) {
+      if (extra.has(id)) shares[id]++;
+      people[id].share += shares[id];
+    }
+    check(who.reduce((a, id) => a + shares[id], 0) === cents, '单笔合计不符。');
+    return { title, cents, paidBy, who, shares };
+  });
+  const receive = [],
+    give = [];
+  for (const p of people) {
+    p.balance = p.paid - p.share;
+    if (p.balance > 0) receive.push({ id: p.id, amount: p.balance });
+    if (p.balance < 0) give.push({ id: p.id, amount: -p.balance });
+  }
+  const largest = (a, b) => b.amount - a.amount || a.id - b.id;
+  const transfers = [];
+  while (give.length && receive.length) {
+    const from = give.sort(largest)[0],
+      to = receive.sort(largest)[0];
+    const cents = Math.min(from.amount, to.amount);
+    transfers.push({ from: from.id, to: to.id, cents });
+    if ((from.amount -= cents) === 0) give.shift();
+    if ((to.amount -= cents) === 0) receive.shift();
+  }
+  check(
+    !give.length && !receive.length && people.reduce((a, p) => a + p.share, 0) === total,
+    '总额校验失败。',
+  );
+  return { total, lines: result, people, transfers, adjusted };
+}
+
+function draftOf(result, detail = true) {
+  const { people, lines, transfers, total, adjusted } = result;
+  check(lines.length, '请先记一笔。');
+  const name = (id) => people[id].name;
+  const out = [
+    '一桌账 · ' + people.length + ' 人 ' + lines.length + ' 笔，共 ' + yuan(total) + ' 元',
+  ];
+  if (transfers.length) out.push('补差建议（付款人 → 收款人）');
+  for (const move of transfers)
+    out.push(name(move.from) + ' → ' + name(move.to) + '  ' + yuan(move.cents) + ' 元');
+  if (!transfers.length) out.push('每个人的垫付和分摊相抵，无需补差。');
+  if (detail) {
+    out.push('', '每人分摊 / 已垫（元）');
+    for (const p of people) out.push(p.name + '  ' + yuan(p.share) + ' / ' + yuan(p.paid));
+    out.push('', '逐笔核对（元）');
+    for (const r of lines) {
+      out.push(r.title + '  ' + yuan(r.cents) + ' · ' + name(r.paidBy) + ' 垫');
+      out.push('  ' + r.who.map((i) => name(i) + ' ' + yuan(r.shares[i])).join('，'));
+    }
+    if (adjusted) out.push('余下的几分按整桌分配，每笔都能对回原价。');
+  }
+  out.push('', '只供核对，未发起转账。');
+  return out.join('\n');
+}
+// The build appends this file to split.mjs inside a private closure.
+const byId = (id) => document.getElementById(id);
+const main = byId('main'),
+  topBar = byId('top'),
+  modal = byId('dialog'),
+  notice = byId('notice');
+const one = (selector, parent = document) => parent.querySelector(selector);
+const many = (selector, parent = document) => Array.from(parent.querySelectorAll(selector));
+
+// Only HTML made by this tag is trusted. All form data is inserted as text.
+class Safe {
+  constructor(html) {
+    this.html = html;
+  }
+}
+function escapeText(x) {
+  if (x instanceof Safe) return x.html;
+  if (Array.isArray(x)) return x.map(escapeText).join('');
+  return String(x ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+function h(strings, ...values) {
+  return new Safe(strings.reduce((s, v, i) => s + escapeText(values[i - 1]) + v));
+}
+const strokes = {
+  plus: 'M12 5v14M5 12h14',
+  undo: 'M9 5 3 11l6 6M3 11h11q6 0 6 6v2',
+  pen: 'M4 15 15 4a2.5 2.5 0 0 1 3.5 0L20 5.5a2.5 2.5 0 0 1 0 3.5L9 20l-6 1zm9-9 5 5',
+  arrow: 'M3 12h18m-6-6 6 6-6 6',
+  expand: 'm6 9 6 6 6-6',
+  copy: 'M8 9h12v12H8zM4 15H3V3h12v2',
+  chat: 'M21 13a5 5 0 0 1-5 5h-5l-6 3v-4a5 5 0 0 1-2-4V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5ZM8 9h8m-8 4h5',
+  close: 'M6 6l12 12m0-12L6 18',
+  tick: 'm5 12 4 4L19 6',
+  user: 'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20q1-6 7-6 3 0 5 2m4-7v6m-3-3h6',
+  sample: 'M3 8h16m-4-4 4 4-4 4m6 4H5m4-4-4 4 4 4',
+  print: 'M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zm11-2h1',
+};
+function icon(key) {
+  return h`<svg aria-hidden="true" class="icon ${key}" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9" fill="none" width="18" height="18"><path d="${strokes[key]}"/></svg>`;
+}
+
+const examples = [
+  {
+    kind: 'dinner',
+    names: ['小满', '阿川', '小鹿'],
+    items: [
+      { title: '晚餐', paidBy: 0, cents: 12800, who: [0, 1, 2] },
+      { title: '饮料', paidBy: 1, cents: 1990, who: [1, 2] },
+      { title: '回程打车', paidBy: 2, cents: 2600, who: [0, 1, 2] },
+    ],
+  },
+  {
+    kind: 'three',
+    names: ['小满', '阿川', '小鹿'],
+    items: ['小吃', '水果', '点心'].map((title, i) => ({
+      title,
+      paidBy: i,
+      cents: 1000,
+      who: [0, 1, 2],
+    })),
+  },
+];
+let book = examples[0],
+  receipt = split(book),
+  opened = null,
+  historyStack = [];
+let announceTimer,
+  lastButton,
+  dialogEpoch = 0;
+function say(message) {
+  clearTimeout(announceTimer);
+  notice.textContent = message;
+  announceTimer = setTimeout(() => {
+    notice.textContent = '';
+  }, 4400);
+}
+function focusAt(id, scroll = false) {
+  const target = byId(id) || byId('new-item') || main;
+  target.focus({ preventScroll: !scroll });
+}
+function render() {
+  const { names, items, kind } = book;
+  const { total, lines, transfers, people, adjusted } = receipt;
+  const empty = !items.length;
+  const disabled = h`disabled`;
+  const tag =
+    kind === 'dinner'
+      ? '示例 · 聚餐'
+      : kind === 'three'
+        ? '示例 · 三次均分'
+        : kind === 'try'
+          ? '已修改示例'
+          : '我的账单';
+  const group = (r) =>
+    r.who.length === names.length
+      ? '全员均分'
+      : r.who.map((i) => names[i]).join('、') + ' 分摊';
+  topBar.innerHTML = h`
+    <button id="example" class="plain">${icon('sample')}换示例</button>
+    <button id="new-table" class="primary">${icon('plus')}新开一桌</button>`.html;
+  main.innerHTML = h`
+    <section class="editor" aria-labelledby="members-title">
+      <div class="row context">
+        <span class="tag ${kind ? '' : 'own'}">${tag}</span>
+        <button class="plain" id="undo" ${historyStack.length ? '' : disabled}>${icon('undo')}撤销</button>
+      </div>
+      <div class="row title">
+        <h1 id="members-title">一起吃饭的人 <span class="count">${names.length}</span></h1>
+      </div>
+      <div class="members">
+        ${names.map((name, i) => h`<button id="member-${i}" data-person="${i}" aria-label="编辑成员 ${name}" class="pill"><i class="dot shade-${i % 6}"></i><bdi>${name}</bdi></button>`)}
+        ${names.length < MAX_PEOPLE ? h`<button id="add-member" class="pill add">${icon('user')}加人</button>` : ''}
+      </div>
+      <div class="row expenses">
+        <h2>这桌花了什么 <span class="count">${items.length}</span></h2>
+        <button class="soft" id="new-item" ${items.length < MAX_ITEMS ? '' : disabled}>${icon('plus')}记一笔</button>
+      </div>
+      <a class="jump" href="#slip">合计 ¥${yuan(total)} · 跳到小票 ${icon('expand')}</a>
+      <div class="rows">
+      ${
+        empty
+          ? h`<div class="empty"><strong>先记下第一笔花费</strong><p>填金额，选谁垫付、谁一起分。</p><button id="first-item" class="primary">${icon('plus')}记第一笔</button></div>`
+          : lines.map(
+              (r, i) => h`<button class="item" id="item-${i}" data-line="${i}">
+        <span class="index" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+        <span class="what"><strong><bdi>${r.title}</bdi></strong><small><bdi>${names[r.paidBy]}</bdi> 垫付<span class="sep">·</span>${group(r)}</small></span>
+        <span class="price">¥${yuan(r.cents)}</span>
+        <span class="edit">${icon('pen')}<span class="sr">编辑第 ${i + 1} 笔</span></span>
+      </button>`,
+            )
+      }
+      </div>
+      <p class="explain">${items.length === MAX_ITEMS ? '已记满 60 笔。' : ''}${kind === 'three' ? '每笔各有 1 分余数，三笔轮流分给三个人。点小票上的姓名看明细。' : kind === 'dinner' ? '试一试：点「饮料」改分摊人，看看小票怎么变。' : '点昵称改人，点账目改金额或分摊人。'}</p>
+    </section>
+    <section id="slip" class="slip" tabindex="-1" aria-labelledby="slip-title">
+      <div class="receipt">
+        <div class="row bill-top"><h2 id="slip-title">这桌合计</h2><span>${names.length} 人 <span class="sep">·</span> ${items.length} 笔</span></div>
+        <div class="amount ${total >= 100000000 ? 'long' : ''}"><span>¥</span>${yuan(total)}</div>
+        ${
+          !empty
+            ? h`<section class="settle" aria-labelledby="settle-title">
+          <h3 id="settle-title">${transfers.length ? '抵扣垫付后，建议这样补差' : '无需补差'}</h3>
+          ${transfers.length ? transfers.map((m) => h`<div class="transfer ${[...names[m.from], ...names[m.to]].length > 8 || m.cents >= 100000000 ? 'wide' : ''}"><span class="names"><bdi>${names[m.from]}</bdi><span class="direction">${icon('arrow')}<span class="sr"> 付给 </span></span><bdi>${names[m.to]}</bdi></span><strong>¥${yuan(m.cents)}</strong></div>`) : h`<p>每个人垫付的金额正好等于自己的分摊。</p>`}
+        </section>
+        <table class="shares ${total >= 100000000 ? 'compact' : ''}">
+          <caption class="sr">每人的分摊和垫付，单位元</caption>
+          <thead><tr><th scope="col">成员 · 点开核对</th><th scope="col">应摊</th><th scope="col">已垫</th></tr></thead>
+          <tbody>${people.map((p) => personRows(p))}</tbody>
+        </table>
+        ${adjusted ? h`<details id="rounding"><summary>${adjusted} 笔有余数，多的几分给了谁？</summary><p>先算每个人整桌应摊多少，再把零头分回各笔。每个人的合计与精确值相差不到 1 分，每笔相加等于原价。相同条件按成员顺序优先。</p><p>改动一笔后，其他几笔的尾数也可能跟着调整。</p></details>` : ''}
+        <div class="output"><button id="preview" class="primary">${icon('chat')}预览群消息</button><button id="print" class="outline" aria-label="打印小票" title="打印小票">${icon('print')}</button></div>
+        <p class="note">只生成文字，由你决定是否发送。</p>`
+            : h`<div class="zero">记账后，这里会列出每人的分摊和垫付。</div>`
+        }
+        <div class="paper-only"><pre>${book.kind ? '【示例账单】\n' : ''}${empty ? '' : draftOf(receipt, true)}</pre></div>
+      </div>
+    </section>
+  `.html;
+}
+function personRows(p) {
+  const active = opened === p.id;
+  const related = receipt.lines
+    .map((r, i) => ({ ...r, i }))
+    .filter((r) => r.shares[p.id] != null || r.paidBy === p.id);
+  return h`<tr class="person">
+    <th scope="row"><button type="button" aria-controls="lines-${p.id}" aria-expanded="${active}" id="share-${p.id}" data-share="${p.id}"><bdi>${p.name}</bdi>${icon('expand')}</button></th>
+    <td>${yuan(p.share)}</td><td>${yuan(p.paid)}</td>
+  </tr>
+  <tr id="lines-${p.id}" class="specific" ${active ? '' : h`hidden`}><td colspan="3">
+    ${
+      related.length
+        ? related.map(
+            (r) => h`<div class="part">
+      <span><bdi>${r.title}</bdi>${r.paidBy === p.id ? h`<small> · 垫 ¥${yuan(r.cents)}</small>` : ''}</span>
+      <span>${r.shares[p.id] == null ? '未参与' : '摊 ¥' + yuan(r.shares[p.id])}</span>
+    </div>`,
+          )
+        : h`<p>还没参加任何一笔。</p>`
+    }
+    <p class="net">${!p.balance ? '刚好抵消' : (p.balance > 0 ? '应收' : '应补') + ' ¥' + yuan(Math.abs(p.balance))}</p>
+  </td></tr>`;
+}
+
+function dismiss(restore = true) {
+  dialogEpoch++;
+  modal.close();
+  modal.innerHTML = '';
+  if (restore) focusAt(lastButton);
+}
+function show(title, content, handle, submit, initial, extra = null) {
+  lastButton = document.activeElement?.id;
+  dialogEpoch++;
+  notice.textContent = '';
+  modal.innerHTML = h`
+    <form id="edit-form" autocomplete="off" novalidate>
+      <div class="row head"><h2 id="dialog-title">${title}</h2><button class="plain square" type="button" id="dismiss" aria-label="关闭">${icon('close')}</button></div>
+      ${content}
+      <div class="feedback" id="feedback" role="alert"></div>
+      <div class="actions">${submit ? extra : null}
+        <button type="button" id="cancel" class="outline">${submit ? '取消' : '关闭'}</button>
+        ${submit ? h`<button class="primary" id="save" type="submit">${submit}</button>` : extra}
+      </div>
+    </form>
+  `.html;
+  byId('cancel').onclick = byId('dismiss').onclick = () => dismiss();
+  byId('edit-form').onsubmit = (event) => {
+    event.preventDefault();
+    try {
+      handle?.();
+    } catch (error) {
+      warn(error.message);
+    }
+  };
+  modal.showModal();
+  focusAt(initial);
+}
+function warn(message, field) {
+  byId('feedback').textContent = message;
+  if (field) byId(field).focus();
+}
+modal.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  dismiss();
+});
+
+function apply(next, message, id = 'new-item', fresh = false) {
+  const checked = split(next);
+  if (modal.open) dismiss(false);
+  historyStack.push(book);
+  if (historyStack.length > 30) historyStack.shift();
+  book = next;
+  if (!fresh && book.kind) book = { ...next, kind: 'try' };
+  receipt = checked;
+  opened = null;
+  render();
+  focusAt(id, true);
+  say(message);
+}
+function newTable() {
+  show(
+    '新开一桌',
+    h`
+    <label for="names">这桌都有谁？</label>
+    <textarea id="names" rows="3" placeholder="例如 小满、阿川、小鹿" aria-describedby="name-info"></textarea>
+    <p class="guide" id="name-info">用顿号、逗号或换行隔开，2 到 12 人。</p>
+    <div class="warning">当前${book.kind ? '示例' : ''}账单将被替换，打开本页期间可撤销。</div>`,
+    () => {
+      try {
+        const names = namesOf(
+          byId('names')
+            .value.split(/[\n、,，;；]/)
+            .map((s) => s.trim())
+            .filter(Boolean),
+        );
+        apply({ names, items: [] }, '新桌已开，先记一笔吧。', 'first-item', true);
+      } catch (e) {
+        warn(e.message, 'names');
+      }
+    },
+    '开桌',
+    'names',
+  );
+}
+function sample() {
+  const target = book.kind === 'dinner' ? examples[1] : examples[0];
+  function loadSample(row) {
+    apply(row, '已切换示例，可以直接修改。', 'example', true);
+  }
+  if (book.kind === 'dinner' || book.kind === 'three') return loadSample(target);
+  show(
+    '试一张示例账单',
+    h`<p>会替换正在编辑的账单。可点「撤销」回到当前这桌。</p>
+    <fieldset class="choices"><legend>选择示例</legend>
+    <label><input type="radio" name="example" value="0" id="dinner" checked>聚餐 · 饮料只算两人</label>
+    <label><input type="radio" name="example" value="1">均分 · 三笔 10 元，三人轮流垫</label></fieldset>`,
+    () => loadSample(examples[Number(one('input:checked', modal).value)]),
+    '替换并查看',
+    'dinner',
+  );
+}
+function member(id) {
+  const isNew = id == null;
+  const old = isNew ? '' : book.names[id];
+  const touched = book.items.filter((r) => r.paidBy === id || r.who.includes(id));
+  const reason = isNew
+    ? ''
+    : book.names.length <= 2
+      ? '一桌至少保留 2 人。'
+      : touched.length
+        ? '这位成员还在 ' + touched.length + ' 笔中垫付或分摊。先编辑相关账目，再移除。'
+        : '';
+  show(
+    isNew ? '加一位朋友' : '编辑成员',
+    h`
+    <label for="name">昵称</label><input id="name" type="text" placeholder="最多 12 个字" value="${old}">
+    <p class="guide">${isNew ? '之前的账目保持原样。新记一笔时，默认全员参加。' : '改名会同步更新整桌账单。'}</p>
+    ${reason ? h`<p class="guide">${reason}</p>` : ''}`,
+    () => {
+      const names = book.names.slice();
+      const index = isNew ? names.length : id;
+      names[index] = byId('name').value;
+      try {
+        apply(
+          { ...book, names: namesOf(names) },
+          isNew ? '已加人，旧账没有变化。' : '昵称已更新。',
+          'member-' + index,
+        );
+      } catch (e) {
+        warn(e.message, 'name');
+      }
+    },
+    isNew ? '加人' : '保存',
+    'name',
+    isNew || reason
+      ? null
+      : h`<button type="button" id="remove" class="danger plain">移除成员</button>`,
+  );
+  if (!isNew && !reason)
+    byId('remove').onclick = () => {
+      const shift = (x) => (x > id ? x - 1 : x);
+      const items = book.items.map((row) => ({
+        ...row,
+        paidBy: shift(row.paidBy),
+        who: row.who.map(shift),
+      }));
+      apply(
+        { ...book, names: book.names.filter((_, i) => i !== id), items },
+        '已移除成员，可以撤销。',
+        'add-member',
+      );
+    };
+}
+function item(index) {
+  const isNew = index == null;
+  const { items, names } = book;
+  const current = isNew ? { title: '', paidBy: 0, who: names.map((_, i) => i) } : items[index];
+  show(
+    isNew ? '记一笔' : '修改第 ' + (index + 1) + ' 笔',
+    h`
+    <div class="fields">
+      <div><label for="title">花在哪里</label><input id="title" type="text" placeholder="例如 晚餐" value="${current.title}"></div>
+      <div><label for="cost">金额（元）</label><input id="cost" type="text" inputmode="decimal" placeholder="0.00" value="${isNew ? '' : yuan(current.cents)}"></div>
+    </div>
+    <label for="payer">谁垫付的？</label>
+    <select id="payer">${names.map((name, i) => h`<option value="${i}" ${i === current.paidBy ? h`selected` : ''}>${name}</option>`)}</select>
+    <fieldset><legend>谁一起分？</legend>
+      <div class="row pick"><span id="selected" aria-live="polite"></span><button type="button" class="plain" id="select-all">全选</button></div>
+      <div class="checks">${names.map((name, i) => h`<label class="box"><input type="checkbox" name="share" value="${i}" ${current.who.includes(i) ? h`checked` : ''}><bdi>${name}</bdi></label>`)}</div>
+      <p class="guide">不参加的人取消勾选，垫付人也可以不分。</p>
+    </fieldset>`,
+    () => {
+      let title, cents;
+      try {
+        title = label(byId('title').value);
+      } catch (e) {
+        return warn(e.message, 'title');
+      }
+      try {
+        cents = parseAmount(byId('cost').value);
+      } catch (e) {
+        return warn(e.message, 'cost');
+      }
+      const who = selected();
+      if (!who.length) {
+        warn('至少选择一位分摊人。');
+        picks[0].focus();
+        return;
+      }
+      const row = { title, cents, paidBy: Number(byId('payer').value), who };
+      const updated = items.slice();
+      const id = isNew ? items.length : index;
+      updated[id] = row;
+      apply(
+        { ...book, items: updated },
+        isNew ? '已记下这一笔。' : '小票已重新计算。',
+        'item-' + id,
+      );
+    },
+    isNew ? '记到小票' : '保存',
+    'title',
+    isNew ? null : h`<button type="button" class="plain danger" id="remove">删除这笔</button>`,
+  );
+  const picks = many('input[name="share"]', modal);
+  const selected = () => picks.filter((x) => x.checked).map((x) => Number(x.value));
+  function refresh() {
+    const count = selected().length;
+    let hint = count + ' / ' + names.length + ' 人分摊';
+    if (count && byId('cost').value) {
+      try {
+        const cents = parseAmount(byId('cost').value);
+        const low = Math.floor(cents / count),
+          high = Math.ceil(cents / count);
+        hint += ' · 每人 ¥' + yuan(low) + (low === high ? '' : '–' + yuan(high));
+      } catch {
+        /* Save shows a precise validation message. */
+      }
+    }
+    byId('selected').textContent = hint;
+    byId('select-all').textContent = count === names.length ? '清空选择' : '全选';
+  }
+  byId('cost').oninput = refresh;
+  picks.forEach((x) => {
+    x.onchange = refresh;
+  });
+  byId('select-all').onclick = () => {
+    const flag = selected().length !== names.length;
+    picks.forEach((x) => {
+      x.checked = flag;
+    });
+    refresh();
+  };
+  if (!isNew)
+    byId('remove').onclick = () => {
+      const remaining = items.filter((_, i) => i !== index);
+      apply(
+        { ...book, items: remaining },
+        '已删除这笔，可以撤销。',
+        remaining.length ? 'item-' + Math.min(index, remaining.length - 1) : 'first-item',
+      );
+    };
+  refresh();
+}
+
+function preview() {
+  show(
+    '预览群消息',
+    h`
+    <div class="row option"><label for="detail"><input id="detail" type="checkbox" checked>附上逐笔明细</label><span id="length"></span></div>
+    <textarea id="draft" aria-label="群消息文字" readonly rows="12" spellcheck="false"></textarea>
+    <p class="guide">${book.kind ? '你现在用的是示例。' : ''}核对后手动粘贴，确认收件人再发送。</p>
+    <div id="copy-status" role="status" aria-live="polite"></div>`,
+    null,
+    '',
+    'copy',
+    h`<button type="button" class="primary" id="copy">${icon('copy')}复制文字</button>`,
+  );
+  const text = byId('draft'),
+    detail = byId('detail'),
+    button = byId('copy'),
+    result = byId('copy-status');
+  function fill() {
+    text.value = (book.kind ? '【示例账单】\n' : '') + draftOf(receipt, detail.checked);
+    text.scrollTop = 0;
+    byId('length').textContent = [...text.value].length + ' 字符';
+    result.textContent =
+      detail.checked && text.value.length > 1800
+        ? '明细较长，取消勾选可只复制总额和补差。'
+        : '';
+  }
+  detail.onchange = fill;
+  button.onclick = async () => {
+    const epoch = dialogEpoch;
+    detail.disabled = button.disabled = true;
+    try {
+      await navigator.clipboard.writeText(text.value);
+      if (dialogEpoch === epoch) result.textContent = '已复制。打开群聊，粘贴后再确认。';
+    } catch {
+      if (dialogEpoch === epoch) {
+        text.focus();
+        text.select();
+        text.setSelectionRange(0, text.value.length);
+        result.textContent = '自动复制不可用。已选中文字，请用 Ctrl+C、⌘C 或长按复制。';
+      }
+    } finally {
+      detail.disabled = button.disabled = false;
+    }
+  };
+  fill();
+}
+function inspect(id) {
+  const set = (n, on) => {
+    byId('lines-' + n).hidden = !on;
+    byId('share-' + n).setAttribute('aria-expanded', String(on));
+  };
+  const close = opened === id;
+  if (opened != null) set(opened, false);
+  opened = close ? null : id;
+  if (!close) set(id, true);
+}
+function click(event) {
+  const el = event.target.closest('button');
+  if (!el || el.disabled) return;
+  if (el.dataset.share != null) return inspect(Number(el.dataset.share));
+  if (el.dataset.line != null) return item(Number(el.dataset.line));
+  if (el.dataset.person != null) return member(Number(el.dataset.person));
+  switch (el.id) {
+    case 'example':
+      return sample();
+    case 'new-table':
+      return newTable();
+    case 'new-item':
+    case 'first-item':
+      return item();
+    case 'add-member':
+      return member();
+    case 'print':
+      return window.print();
+    case 'preview':
+      return preview();
+    case 'undo':
+      if (!historyStack.length) return;
+      book = historyStack.pop();
+      opened = null;
+      receipt = split(book);
+      render();
+      focusAt(historyStack.length ? 'undo' : 'new-item', true);
+      say('已撤销上一步。');
+  }
+}
+main.addEventListener('click', click);
+topBar.addEventListener('click', click);
+render();
+})();</script>
+</body>
+</html>
